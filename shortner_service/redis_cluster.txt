@@ -1,0 +1,53 @@
+-- self created redis cluster
+
+# Check logs for a specific port
+tail -f ~/redis-cluster/7000/redis.log
+
+# Check if Redis processes are running
+ps aux | grep redis-server
+
+# Kill specific Redis process if needed
+pkill -f "redis-server.*7000"
+
+
+
+PORTS: {7000,7001,7002,7003,7004,7005}
+
+
+
+How to create a cluster
+3 MASTERS (main workers)   3 REPLICAS (backup workers)
+┌─────────────┐           ┌─────────────┐
+│ Port 7000   │ ────────► │ Port 7003   │
+│ (Manages    │           │ (Backup of  │
+│ slots 0-5460)│           │  7000)      │
+└─────────────┘           └─────────────┘
+
+┌─────────────┐           ┌─────────────┐
+│ Port 7001   │ ────────► │ Port 7004   │
+│ (Manages    │           │ (Backup of  │
+│ slots 5461- │           │  7001)      │
+│ 10922)      │           │             │
+└─────────────┘           └─────────────┘
+
+┌─────────────┐           ┌─────────────┐
+│ Port 7002   │ ────────► │ Port 7005   │
+│ (Manages    │           │ (Backup of  │
+│ slots 10923-│           │  7002)      │
+│ 16383)      │           │             │
+└─────────────┘           └─────────────┘
+
+
+# We created 6 folders (like 6 work desks)
+mkdir 7000 7001 7002 7003 7004 7005
+
+# This is what we put in each worker's instruction file:
+port 7000                    # "Listen for work on desk number 7000"
+cluster-enabled yes          # "You're part of a team"
+cluster-config-file nodes.conf # "Keep team info here"
+dir "./7000"                # "Store your work files in this folder"
+
+-- start all workers
+# We told each Redis to start working with their instructions
+redis-server redis.conf &
+
